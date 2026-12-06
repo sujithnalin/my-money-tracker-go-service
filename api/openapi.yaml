@@ -1,0 +1,246 @@
+openapi: 3.1.0
+info:
+  title: My Money Tracker Identity API
+  version: 1.0.0
+servers:
+  - url: /api/v1
+paths:
+  /auth/register:
+    post:
+      operationId: register
+      description: Rate limited to 5 attempts per normalized email and source address per 15 minutes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: {type: string, format: email, maxLength: 320}
+                password: {type: string, minLength: 15, maxLength: 1024, writeOnly: true}
+      responses:
+        '201':
+          description: Account created; verification message queued.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/User'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {description: Dependency unavailable}
+  /auth/verify-email:
+    post:
+      operationId: verifyEmail
+      description: Token must be submitted in the POST body; limited to 20 attempts per token and source address per hour.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: {type: string, minLength: 32, writeOnly: true}
+      responses:
+        '200': {description: Email verified}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {description: Dependency unavailable}
+  /auth/resend-verification:
+    post:
+      operationId: resendVerification
+      description: Generic response; limited to 3 requests per normalized email and source address per hour.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: {type: string, format: email}
+      responses:
+        '202': {description: Request accepted regardless of account existence}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {description: Dependency unavailable}
+  /auth/login:
+    post:
+      operationId: login
+      description: Limited to 10 attempts per normalized email and source address per 5 minutes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: {type: string, format: email}
+                password: {type: string, writeOnly: true}
+      responses:
+        '200':
+          description: Credentials issued
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Credentials'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {description: Email not verified or account unavailable}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {description: Dependency unavailable}
+  /auth/refresh:
+    post:
+      operationId: refresh
+      description: Limited to 20 requests per refresh token and source address per 5 minutes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              properties:
+                refresh_token: {type: string, writeOnly: true}
+      responses:
+        '200':
+          description: Refresh credential rotated
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Credentials'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {description: Dependency unavailable}
+  /auth/password-reset/request:
+    post:
+      operationId: requestPasswordReset
+      description: Generic response; limited to 3 requests per normalized email and source address per hour.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: {type: string, format: email}
+      responses:
+        '202': {description: Request accepted regardless of account existence}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {description: Dependency unavailable}
+  /auth/password-reset/complete:
+    post:
+      operationId: completePasswordReset
+      description: Token must be submitted in the POST body; limited to 10 attempts per token and source address per hour.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, new_password]
+              properties:
+                token: {type: string, minLength: 32, writeOnly: true}
+                new_password: {type: string, minLength: 15, maxLength: 1024, writeOnly: true}
+      responses:
+        '204': {description: Password reset, email verified, sessions revoked}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {description: Dependency unavailable}
+  /internal/token-status:
+    post:
+      operationId: checkTokenStatus
+      security: [{ServiceAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [subject, token_version]
+              properties:
+                subject: {type: string, format: uuid}
+                token_version: {type: integer, minimum: 0}
+      responses:
+        '200':
+          description: Minimal revocation status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [active, token_version]
+                properties:
+                  active: {type: boolean}
+                  token_version: {type: integer}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '503': {description: State unavailable; caller must fail closed}
+  /.well-known/jwks.json:
+    get:
+      operationId: jwks
+      responses:
+        '200': {description: Public signing keys}
+  /health/live:
+    get:
+      operationId: live
+      responses:
+        '200': {description: Process is alive}
+  /health/ready:
+    get:
+      operationId: ready
+      responses:
+        '200': {description: Service can use required dependencies}
+        '503': {description: Dependency unavailable}
+components:
+  securitySchemes:
+    ServiceAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    User:
+      type: object
+      required: [id, email, status, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        email: {type: string, format: email}
+        status: {type: string, enum: [pending_verification, active]}
+        created_at: {type: string, format: date-time}
+    Credentials:
+      type: object
+      required: [access_token, token_type, expires_in, refresh_token]
+      properties:
+        access_token: {type: string}
+        token_type: {type: string, const: Bearer}
+        expires_in: {type: integer}
+        refresh_token: {type: string, writeOnly: true}
+    Error:
+      type: object
+      required: [code, message, request_id]
+      properties:
+        code: {type: string}
+        message: {type: string}
+        request_id: {type: string}
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Conflict:
+      description: Address already registered
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Unauthorized:
+      description: Invalid credentials or authentication
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    RateLimited:
+      description: Rate limit exceeded
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}

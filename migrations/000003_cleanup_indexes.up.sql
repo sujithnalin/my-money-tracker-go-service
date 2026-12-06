@@ -1,0 +1,10 @@
+CREATE INDEX rate_limits_expiry_idx ON rate_limits(expires_at);
+CREATE INDEX one_time_tokens_expiry_idx ON one_time_tokens(expires_at);
+CREATE INDEX one_time_tokens_consumed_idx ON one_time_tokens(consumed_at) WHERE consumed_at IS NOT NULL;
+CREATE INDEX one_time_tokens_superseded_idx ON one_time_tokens(superseded_at) WHERE superseded_at IS NOT NULL;
+CREATE INDEX refresh_tokens_expiry_idx ON refresh_tokens(expires_at);
+CREATE INDEX refresh_tokens_revoked_idx ON refresh_tokens(revoked_at) WHERE revoked_at IS NOT NULL;
+CREATE INDEX sessions_expiry_idx ON sessions(expires_at);
+CREATE INDEX sessions_revoked_idx ON sessions(revoked_at) WHERE revoked_at IS NOT NULL;
+CREATE INDEX outbox_expiry_idx ON outbox_events(expires_at) WHERE delivered_at IS NULL AND failed_at IS NULL;
+CREATE INDEX outbox_retention_idx ON outbox_events(delivered_at, failed_at) WHERE delivered_at IS NOT NULL OR failed_at IS NOT NULL;

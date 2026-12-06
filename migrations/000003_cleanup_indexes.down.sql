@@ -1,0 +1,10 @@
+DROP INDEX IF EXISTS outbox_retention_idx;
+DROP INDEX IF EXISTS outbox_expiry_idx;
+DROP INDEX IF EXISTS sessions_revoked_idx;
+DROP INDEX IF EXISTS sessions_expiry_idx;
+DROP INDEX IF EXISTS refresh_tokens_revoked_idx;
+DROP INDEX IF EXISTS refresh_tokens_expiry_idx;
+DROP INDEX IF EXISTS one_time_tokens_superseded_idx;
+DROP INDEX IF EXISTS one_time_tokens_consumed_idx;
+DROP INDEX IF EXISTS one_time_tokens_expiry_idx;
+DROP INDEX IF EXISTS rate_limits_expiry_idx;

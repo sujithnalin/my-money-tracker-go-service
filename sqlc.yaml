@@ -1,0 +1,14 @@
+version: "2"
+sql:
+  - engine: "postgresql"
+    schema:
+      - "migrations/000001_identity.up.sql"
+      - "migrations/000002_outbox_user.up.sql"
+    queries: "queries"
+    gen:
+      go:
+        package: "db"
+        out: "internal/infrastructure/postgres/db"
+        sql_package: "pgx/v5"
+        emit_interface: true
+        emit_empty_slices: true
